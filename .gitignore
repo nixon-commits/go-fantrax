@@ -5,3 +5,6 @@ fantrax-cache/
 .vscode/
 *.json
 roster_edits.md
+
+# Captured API responses used as test fixtures are source, not cache.
+!auth_client/testdata/*.json

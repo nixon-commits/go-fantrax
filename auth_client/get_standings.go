@@ -36,6 +36,8 @@ type ResponseData struct {
 	MiscData            MiscData               `json:"miscData"`
 	TableList           []Table                `json:"tableList"`
 	DisplayedLists      DisplayedLists         `json:"displayedLists"`
+	// PlayoffTree is present only for view=PLAYOFFS. See get_playoffs.go.
+	PlayoffTree *PlayoffTree `json:"playoffTree,omitempty"`
 }
 
 // FantasyTeam represents information about a single team
@@ -378,6 +380,10 @@ const (
 	StandingsViewAll StandingsView = "ALL"
 	// StandingsViewSeasonStats returns season statistics
 	StandingsViewSeasonStats StandingsView = "SEASON_STATS"
+	// StandingsViewPlayoffs returns the playoff bracket (playoffTree) plus one
+	// "Playoffs - Round N" matchup table per round. Regular-season views never
+	// list playoff periods; this is the only view that does.
+	StandingsViewPlayoffs StandingsView = "PLAYOFFS"
 )
 
 // StandingsOption is a function that modifies standings request options
