@@ -3,6 +3,7 @@ package auth_client
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -116,9 +117,13 @@ var (
 	playoffRoundTableRe  = regexp.MustCompile(`^Playoffs - Round (\d+)$`)
 	playoffSeedRe        = regexp.MustCompile(`^S#(\d+)$`)
 	playoffDateLayout    = "Mon Jan 2, 2006"
-	errNoPlayoffTree     = fmt.Errorf("no playoff tree in response")
 	errNoStandingsResult = fmt.Errorf("no response data found")
 )
+
+// ErrNoPlayoffTree is returned (wrapped) when a standings response carries no
+// playoffTree: every view other than PLAYOFFS, and a league with no playoffs
+// configured. Callers distinguish it from a fetch failure with errors.Is.
+var ErrNoPlayoffTree = errors.New("no playoff tree in response")
 
 // ProcessPlayoffs converts a getStandings view=PLAYOFFS response into a
 // PlayoffBracket. It errors when the response carries no playoffTree, which is
@@ -129,7 +134,7 @@ func ProcessPlayoffs(resp *StandingsResponse) (*PlayoffBracket, error) {
 	}
 	data := resp.Responses[0].Data
 	if data.PlayoffTree == nil {
-		return nil, fmt.Errorf("%w (view %q)", errNoPlayoffTree, data.DisplayedSelections.View)
+		return nil, fmt.Errorf("%w (view %q)", ErrNoPlayoffTree, data.DisplayedSelections.View)
 	}
 
 	// The dated bounds live on the per-round tables, keyed by round number.

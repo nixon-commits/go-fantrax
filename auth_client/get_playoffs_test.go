@@ -3,6 +3,7 @@ package auth_client
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"os"
@@ -224,5 +225,15 @@ func TestGetPlayoffBracket_RequestsPlayoffsViewForTheLeague(t *testing.T) {
 	}
 	if got := sent.Msgs[0].Data["leagueId"]; got != "epsb8xzlmj203yrx" {
 		t.Errorf("leagueId = %q, want the client's league", got)
+	}
+}
+
+// A league without playoffs must be recognisable by the caller as "no
+// bracket", distinct from a transport or decode failure, so the sentinel is
+// exported and wrapped rather than a bare string.
+func TestProcessPlayoffs_NoTreeIsTheExportedSentinel(t *testing.T) {
+	_, err := ProcessPlayoffs(loadStandingsFixture(t, "standings_schedule_2026-09-14.json"))
+	if !errors.Is(err, ErrNoPlayoffTree) {
+		t.Fatalf("err = %v, want errors.Is(err, ErrNoPlayoffTree)", err)
 	}
 }
