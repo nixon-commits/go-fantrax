@@ -38,23 +38,30 @@ type Client struct {
 // Fantrax validates this server-side and returns STALE_CLIENT (empty responses)
 // when it is outdated. Update here when Fantrax deploys a new version.
 //
-// Find the current value in the Fantrax web app's embedded package.json, which
-// ships inside a lazily-loaded Angular chunk:
+// Find the current value in the Fantrax web app's embedded package.json. It
+// ships inside the top-level main bundle. The bundler writes the literal with
+// backticks today and wrote it with double quotes before, so keep the quote
+// character a wildcard:
 //
-//	curl -s https://www.fantrax.com/ | grep -oE 'src="main-[A-Z0-9]+\.js"'
-//	curl -s https://www.fantrax.com/main-<HASH>.js | grep -oE 'chunk-[A-Z0-9]+\.js' | sort -u
-//	# fetch the chunks, then:
-//	grep -ohE '\{name:"fantrax",version:"[0-9.]+"' chunk-*.js
+//	curl -s https://www.fantrax.com/ | grep -oE 'src="main-[A-Za-z0-9]+\.js"'
+//	curl -s https://www.fantrax.com/main-<HASH>.js | grep -ohE 'name:.fantrax.,version:.[0-9.]+.'
 //
-// Confirm before shipping — the gate is checked ahead of auth, so an
-// unauthenticated probe distinguishes the two cases cleanly:
+// Do not follow the chunk-<HASH>.js files. They held the version until Angular
+// moved package.json into the main bundle. They hold no version now.
+//
+// Confirm before you ship. The gate is checked ahead of auth, so an
+// unauthenticated probe separates the two cases cleanly:
 //
 //	curl -s -X POST https://www.fantrax.com/fxpa/req -H 'Content-Type: application/json' \
 //	  --data-raw '{"msgs":[{"method":"getUserInfo","data":{}}],"uiv":3,"refUrl":"https://www.fantrax.com/","dt":0,"at":0,"av":"0.0","tz":"UTC","v":"<CANDIDATE>"}'
 //
-// A stale version returns pageError.code STALE_CLIENT; a current one returns
-// WARNING_NOT_LOGGED_IN (which means the version passed).
-const APIVersion = "185.1.0"
+// A stale version returns pageError.code STALE_CLIENT. A current one returns
+// WARNING_NOT_LOGGED_IN, which means the version passed.
+//
+// The gate is a floor, not an exact match. On 2026-12-03 the app served
+// 189.0.1, and both 189.0.1 and 189.0.0 passed while 185.1.0 was rejected. Pin
+// the value the app serves, because that is the value a browser sends.
+const APIVersion = "189.0.1"
 
 // BuildFullRequest wraps a msgs slice in the standard Fantrax /fxpa/req envelope.
 // All calls to /fxpa/req must use this wrapper — omitting "v" or using a stale
